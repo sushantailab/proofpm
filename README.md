@@ -8,7 +8,7 @@
 
 ProofPM turns **148 deduplicated episodes** (218 hours) of [*The Growth Podcast with Aakash Gupta*](https://www.news.aakashg.com) into a clean, zero-login **Notion-style 6-Column Kanban Board** — complete with 4-step playbooks, **1-click AI Coaching Prompts & Notion Templates**, guest LinkedIn links, **100% character-for-character verbatim quotes**, and embedded YouTube clips cued to the exact minute.
 
-> **Live Demo:** *(Add your GitHub Pages / Vercel URL here after deploying)*
+> **Live Demo:** **[https://proofpm.netlify.app](https://proofpm.netlify.app)** *(zero login, zero API keys)*
 
 ## Preview
 
