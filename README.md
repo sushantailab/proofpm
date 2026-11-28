@@ -12,10 +12,13 @@ ProofPM turns **148 deduplicated episodes** (218 hours) of [*The Growth Podcast 
 
 ## Preview
 
-### 1. 6-Column Notion Kanban Board (148 Deduplicated Playbooks)
+### 1. Problem-First Landing Page (Voice-of-PMs + 3-Step Solution)
+![ProofPM Landing Page Hero](assets/screenshot-hero.jpg)
+
+### 2. 6-Column Notion Kanban Board (148 Deduplicated Playbooks)
 ![ProofPM 6-Column Notion Kanban Board](assets/screenshot-kanban.jpg)
 
-### 2. Playbook Drawer — 1-Click AI Prompt, Notion Template, Verbatim Quote & YouTube Clip
+### 3. Playbook Drawer — 1-Click AI Prompt, Notion Template, Verbatim Quote & YouTube Clip
 ![ProofPM Slide-Over Playbook Drawer](assets/screenshot-drawer.jpg)
 
 ---
