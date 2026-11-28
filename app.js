@@ -1,0 +1,616 @@
+/**
+ * GrowthPod Atlas — Notion-Style 6-Column Kanban Board + List View
+ * 148 deduplicated episodes, guest LinkedIn links, 1-click Notion templates & YouTube embeds.
+ */
+
+const STAGES = [
+  { id: "discovery-users", num: "01", label: "Discovery & Users" },
+  { id: "strategy-positioning", num: "02", label: "Strategy & Positioning" },
+  { id: "ai-building-evals", num: "03", label: "AI Building & Evals" },
+  { id: "growth-plg", num: "04", label: "Growth & PLG" },
+  { id: "pricing-monetization", num: "05", label: "Pricing & Monetization" },
+  { id: "career-interviews", num: "06", label: "Career & Interviews" },
+];
+
+const STAGE_MAP = Object.fromEntries(STAGES.map((s) => [s.id, s]));
+
+const AUDIENCE_SHORT = {
+  "new-to-pm": "Core PM",
+  "building-with-ai": "AI PM",
+  "both": "All PMs",
+};
+
+const DEFAULT_PER_COL = 6;
+
+const QUICK_FRAMEWORKS = [
+  "All",
+  "RICE",
+  "JTBD",
+  "North Star",
+  "OST",
+  "Playing to Win",
+  "CIRCLES",
+  "AI Evals",
+  "Growth Loops",
+  "PLG",
+  "MCP",
+  "Pricing",
+];
+
+const state = {
+  all: [],
+  filtered: [],
+  audience: "all",
+  frameworkTag: "All",
+  layout: "kanban", // "kanban" | "list"
+  listStage: "all",
+  query: "",
+  expandedCols: new Set(),
+  activeId: null,
+};
+
+// DOM refs
+const fwFilterStripEl = document.getElementById("fwFilterStrip");
+const kanbanSectionEl = document.getElementById("kanbanSection");
+const kanbanBoardEl = document.getElementById("kanbanBoard");
+const listSectionEl = document.getElementById("listSection");
+const listStagePillsEl = document.getElementById("listStagePills");
+const listContainerEl = document.getElementById("listContainer");
+const resultsMetaEl = document.getElementById("resultsMeta");
+const totalBadgeEl = document.getElementById("totalBadge");
+const emptyStateEl = document.getElementById("emptyState");
+const searchInputEl = document.getElementById("searchInput");
+const clearFiltersBtn = document.getElementById("clearFiltersBtn");
+const resetBrandEl = document.getElementById("resetBrand");
+const themeToggleEl = document.getElementById("themeToggle");
+
+const drawerBackdropEl = document.getElementById("drawerBackdrop");
+const detailDrawerEl = document.getElementById("detailDrawer");
+const drawerBodyEl = document.getElementById("drawerBody");
+const drawerCounterEl = document.getElementById("drawerCounter");
+const closeDrawerBtn = document.getElementById("closeDrawerBtn");
+const prevCardBtn = document.getElementById("prevCardBtn");
+const nextCardBtn = document.getElementById("nextCardBtn");
+
+const debateTabBtn = document.getElementById("debateTabBtn");
+const v2ModalBackdrop = document.getElementById("v2ModalBackdrop");
+const closeV2ModalBtn = document.getElementById("closeV2ModalBtn");
+const gotItV2Btn = document.getElementById("gotItV2Btn");
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function getYouTubeId(url) {
+  try {
+    return new URL(url).searchParams.get("v") || "";
+  } catch {
+    return "";
+  }
+}
+
+function shortTs(hhmmss) {
+  const parts = String(hhmmss || "00:00:00").split(":");
+  if (parts.length === 3 && parts[0] === "00") return `${parts[1]}:${parts[2]}`;
+  return hhmmss;
+}
+
+function matchesAudience(fw, audience) {
+  if (audience === "all") return true;
+  return fw.audience === audience || fw.audience === "both";
+}
+
+function matchesQuery(fw, q) {
+  if (!q) return true;
+  const hay = [
+    fw.name,
+    fw.tagline,
+    fw.guest,
+    fw.guest_role,
+    fw.when_to_use,
+    fw.episode_title,
+    ...(fw.framework_tags || []),
+    STAGE_MAP[fw.stage]?.label || "",
+  ]
+    .join(" ")
+    .toLowerCase();
+  return hay.includes(q);
+}
+
+function matchesFrameworkTag(fw, tag) {
+  if (!tag || tag === "All") return true;
+  return (fw.framework_tags || []).includes(tag);
+}
+
+async function copyTextWithFeedback(text, btn, defaultLabel) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+  }
+  btn.textContent = "✓ Copied!";
+  btn.classList.add("copied");
+  setTimeout(() => {
+    btn.textContent = defaultLabel;
+    btn.classList.remove("copied");
+  }, 1800);
+}
+
+// Theme
+function initTheme() {
+  const saved = localStorage.getItem("growthpod-theme");
+  document.documentElement.setAttribute("data-theme", saved === "dark" ? "dark" : "light");
+}
+
+function toggleTheme() {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("growthpod-theme", next);
+}
+
+function updateCounts() {
+  const q = state.query.trim().toLowerCase();
+  const base = state.all.filter((fw) => matchesQuery(fw, q));
+  if (totalBadgeEl) totalBadgeEl.textContent = `${state.all.length} deduplicated episodes`;
+  document.getElementById("countAll").textContent = base.length;
+  document.getElementById("countNew").textContent = base.filter((f) => matchesAudience(f, "new-to-pm")).length;
+  document.getElementById("countAi").textContent = base.filter((f) => matchesAudience(f, "building-with-ai")).length;
+}
+
+function renderFrameworkStrip() {
+  fwFilterStripEl.innerHTML =
+    `<span class="fw-strip-label">Frameworks:</span>` +
+    QUICK_FRAMEWORKS.map((tag) => {
+      const isActive = state.frameworkTag === tag;
+      return `<button type="button" class="fw-chip ${isActive ? "active" : ""}" data-fw-chip="${escapeHtml(tag)}">${escapeHtml(tag)}</button>`;
+    }).join("");
+
+  fwFilterStripEl.querySelectorAll(".fw-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const clicked = btn.dataset.fwChip;
+      state.frameworkTag = state.frameworkTag === clicked && clicked !== "All" ? "All" : clicked;
+      render();
+    });
+  });
+}
+
+function renderKanban() {
+  const q = state.query.trim().toLowerCase();
+  const autoExpand = q.length > 0 || state.frameworkTag !== "All";
+
+  kanbanBoardEl.innerHTML = STAGES.map((st) => {
+    const items = state.filtered.filter((fw) => fw.stage === st.id);
+    const isExpanded = autoExpand || state.expandedCols.has(st.id);
+    const visible = isExpanded ? items : items.slice(0, DEFAULT_PER_COL);
+    const remaining = items.length - visible.length;
+
+    return `
+      <div class="kanban-col" data-col="${st.id}">
+        <div class="kanban-col-header">
+          <div class="col-title-wrap">
+            <span class="stage-dot dot-${st.id}" aria-hidden="true"></span>
+            <span class="col-title">${escapeHtml(st.label)}</span>
+          </div>
+          <span class="col-count">${items.length}</span>
+        </div>
+
+        ${
+          visible.length === 0
+            ? `<div style="font-size:12px;color:var(--text-muted);padding:10px 4px;">No matches in this stage.</div>`
+            : visible
+                .map(
+                  (fw) => `
+          <article class="k-card" tabindex="0" role="button" data-id="${escapeHtml(fw.id)}" aria-label="Open ${escapeHtml(fw.name)}">
+            <h3 class="k-title">${escapeHtml(fw.name)}</h3>
+            <div class="k-guest-row">
+              <span class="k-guest">${escapeHtml(fw.guest)}</span>
+            </div>
+            <div class="k-fw-tags">
+              ${(fw.framework_tags || [])
+                .slice(0, 2)
+                .map((t) => `<span class="k-fw-tag">#${escapeHtml(t)}</span>`)
+                .join("")}
+            </div>
+            <div class="k-meta-row">
+              <div class="k-meta-left">
+                <span class="mini-tag">${escapeHtml(AUDIENCE_SHORT[fw.audience] || "All PMs")}</span>
+                <a class="mini-li" href="${escapeHtml(fw.linkedin_url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(fw.guest)} on LinkedIn" onclick="event.stopPropagation()">in</a>
+              </div>
+              <span class="ts-mini">▶ ${escapeHtml(shortTs(fw.timestamp_hhmmss))}</span>
+            </div>
+          </article>
+        `
+                )
+                .join("")
+        }
+
+        ${
+          remaining > 0
+            ? `<button type="button" class="show-more-btn" data-expand="${st.id}">+ Show ${remaining} more</button>`
+            : !autoExpand && items.length > DEFAULT_PER_COL
+            ? `<button type="button" class="show-more-btn" data-collapse="${st.id}">Show fewer</button>`
+            : ""
+        }
+      </div>
+    `;
+  }).join("");
+
+  kanbanBoardEl.querySelectorAll(".k-card").forEach((card) => {
+    const open = () => openDrawerById(card.dataset.id);
+    card.addEventListener("click", open);
+    card.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        open();
+      }
+    });
+  });
+
+  kanbanBoardEl.querySelectorAll("[data-expand]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.expandedCols.add(btn.dataset.expand);
+      renderKanban();
+    });
+  });
+
+  kanbanBoardEl.querySelectorAll("[data-collapse]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.expandedCols.delete(btn.dataset.collapse);
+      renderKanban();
+    });
+  });
+}
+
+function renderList() {
+  listStagePillsEl.innerHTML = [
+    { id: "all", label: `All Stages (${state.filtered.length})` },
+    ...STAGES.map((st) => ({
+      id: st.id,
+      label: `${st.label} (${state.filtered.filter((f) => f.stage === st.id).length})`,
+    })),
+  ]
+    .map(
+      (p) => `
+    <button type="button" class="filter-pill ${state.listStage === p.id ? "active" : ""}" data-list-stage="${p.id}">
+      ${p.id !== "all" ? `<span class="stage-dot dot-${p.id}" aria-hidden="true"></span>` : ""}
+      ${escapeHtml(p.label)}
+    </button>
+  `
+    )
+    .join("");
+
+  listStagePillsEl.querySelectorAll(".filter-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.listStage = btn.dataset.listStage;
+      renderList();
+    });
+  });
+
+  const rows =
+    state.listStage === "all"
+      ? state.filtered
+      : state.filtered.filter((f) => f.stage === state.listStage);
+
+  listContainerEl.innerHTML = rows
+    .map((fw) => {
+      const st = STAGE_MAP[fw.stage];
+      return `
+      <div class="list-row st-${fw.stage}" tabindex="0" role="button" data-id="${escapeHtml(fw.id)}">
+        <div class="list-title">${escapeHtml(fw.name)}</div>
+        <div class="list-guest-wrap">
+          <span class="list-guest">${escapeHtml(fw.guest)}</span>
+          <a class="mini-li" href="${escapeHtml(fw.linkedin_url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(fw.guest)} on LinkedIn" onclick="event.stopPropagation()">in</a>
+        </div>
+        <div>
+          <span class="stage-pill">
+            <span class="stage-dot dot-${fw.stage}" aria-hidden="true"></span>
+            ${escapeHtml(st.label)}
+          </span>
+        </div>
+        <div><span class="mini-tag">${escapeHtml(AUDIENCE_SHORT[fw.audience] || "All PMs")}</span></div>
+        <div style="text-align:right;"><span class="ts-mini">▶ ${escapeHtml(shortTs(fw.timestamp_hhmmss))}</span></div>
+      </div>
+    `;
+    })
+    .join("");
+
+  listContainerEl.querySelectorAll(".list-row").forEach((row) => {
+    const open = () => openDrawerById(row.dataset.id);
+    row.addEventListener("click", open);
+    row.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        open();
+      }
+    });
+  });
+}
+
+function render() {
+  updateCounts();
+  renderFrameworkStrip();
+  const q = state.query.trim().toLowerCase();
+  state.filtered = state.all.filter(
+    (fw) =>
+      matchesAudience(fw, state.audience) &&
+      matchesFrameworkTag(fw, state.frameworkTag) &&
+      matchesQuery(fw, q)
+  );
+
+  const audLabel =
+    state.audience === "all"
+      ? ""
+      : ` · ${state.audience === "new-to-pm" ? "New to PM" : "AI PM"}`;
+  const fwLabel = state.frameworkTag === "All" ? "" : ` · #${state.frameworkTag}`;
+  resultsMetaEl.textContent = `Showing ${state.filtered.length} playbook${state.filtered.length === 1 ? "" : "s"} across 6 PM lifecycle stages${audLabel}${fwLabel}`;
+
+  if (state.filtered.length === 0) {
+    kanbanSectionEl.hidden = true;
+    listSectionEl.hidden = true;
+    emptyStateEl.hidden = false;
+    return;
+  }
+
+  emptyStateEl.hidden = true;
+  if (state.layout === "kanban") {
+    kanbanSectionEl.hidden = false;
+    listSectionEl.hidden = true;
+    renderKanban();
+  } else {
+    kanbanSectionEl.hidden = true;
+    listSectionEl.hidden = false;
+    renderList();
+  }
+}
+
+// Slide-Over Drawer (with Guest LinkedIn Profile Link right on top!)
+function openDrawerById(id) {
+  const idx = state.filtered.findIndex((f) => f.id === id);
+  if (idx === -1) return;
+  openDrawerAtIndex(idx);
+}
+
+function openDrawerAtIndex(index) {
+  if (index < 0 || index >= state.filtered.length) return;
+  const fw = state.filtered[index];
+  state.activeId = fw.id;
+  const st = STAGE_MAP[fw.stage];
+  const ytId = getYouTubeId(fw.youtube_url);
+  const ytDeepLink = `${fw.youtube_url}&t=${fw.youtube_start_seconds}s`;
+  const embedSrc = ytId
+    ? `https://www.youtube.com/embed/${ytId}?start=${fw.youtube_start_seconds}&rel=0`
+    : "";
+
+  drawerCounterEl.textContent = `${index + 1} / ${state.filtered.length}`;
+  prevCardBtn.disabled = index === 0;
+  nextCardBtn.disabled = index === state.filtered.length - 1;
+
+  drawerBodyEl.innerHTML = `
+    <div class="st-${fw.stage}">
+      <div class="drawer-top-meta">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="stage-pill">
+            <span class="stage-dot dot-${fw.stage}" aria-hidden="true"></span>
+            ${escapeHtml(st.label)}
+          </span>
+          <span class="mini-tag">${escapeHtml(AUDIENCE_SHORT[fw.audience] || "All PMs")}</span>
+        </div>
+        <a class="linkedin-btn" href="${escapeHtml(fw.linkedin_url)}" target="_blank" rel="noopener noreferrer" title="View ${escapeHtml(fw.guest)} on LinkedIn">
+          <span class="li-badge" aria-hidden="true">in</span>
+          ${escapeHtml(fw.guest)} on LinkedIn ↗
+        </a>
+      </div>
+      <h2 id="drawerTitle" class="drawer-title">${escapeHtml(fw.name)}</h2>
+      <div class="drawer-guest-line">
+        <strong>${escapeHtml(fw.guest)}</strong> · ${escapeHtml(fw.guest_role)} · ${escapeHtml(fw.episode_date)}
+      </div>
+      <div class="drawer-tags-row">
+        ${(fw.framework_tags || [])
+          .map((t) => `<span class="k-fw-tag">#${escapeHtml(t)}</span>`)
+          .join("")}
+      </div>
+      <!-- F1: Above-the-Fold Dual Copy Bar (Zero Scrolling) -->
+      <div class="drawer-copy-bar">
+        <button class="drawer-copy-btn primary" id="topCopyPromptBtn" type="button">✨ Copy AI Coaching Prompt</button>
+        <button class="drawer-copy-btn secondary" id="topCopyNotionBtn" type="button">📋 Copy Notion Template</button>
+      </div>
+    </div>
+
+    <div class="callout-box">
+      <strong>When to use this:</strong> ${escapeHtml(fw.when_to_use)}
+    </div>
+
+    <div>
+      <h3 class="drawer-section-title">Monday-Morning Playbook</h3>
+      <ol class="steps-list">
+        ${fw.steps
+          .map(
+            (step, i) => `
+          <li>
+            <span class="step-num">${i + 1}</span>
+            <span>${escapeHtml(step)}</span>
+          </li>`
+          )
+          .join("")}
+      </ol>
+    </div>
+
+    <div class="template-card">
+      <div class="template-header">
+        <span class="template-label">Notion Template / AI Prompt</span>
+        <button class="copy-btn" id="copyTemplateBtn" type="button">Copy in 1 Click</button>
+      </div>
+      <pre class="template-pre" id="templatePre">${escapeHtml(fw.copy_template)}</pre>
+    </div>
+
+    <div>
+      <h3 class="drawer-section-title">Verbatim Transcript Quote</h3>
+      <blockquote class="quote-block">
+        <p class="quote-text">“${escapeHtml(fw.verbatim_quote)}”</p>
+        <div class="quote-meta">
+          <span>— <strong>${escapeHtml(fw.quote_speaker)}</strong> at <code>${escapeHtml(fw.timestamp_hhmmss)}</code></span>
+          <span class="verified-badge">✓ Verified verbatim</span>
+        </div>
+      </blockquote>
+    </div>
+
+    <div>
+      <h3 class="drawer-section-title">Watch This Exact Moment</h3>
+      ${
+        embedSrc
+          ? `<div class="video-wrap"><div class="video-ratio"><iframe src="${embedSrc}" title="${escapeHtml(fw.name)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div></div>`
+          : ""
+      }
+      <div class="video-footer">
+        <span class="video-note">Cued -15s early to account for audio-to-video offset.</span>
+        <div class="link-row">
+          <a class="btn-secondary" href="${escapeHtml(ytDeepLink)}" target="_blank" rel="noopener noreferrer">Open on YouTube ↗</a>
+          <a class="btn-secondary" href="${escapeHtml(fw.substack_url)}" target="_blank" rel="noopener noreferrer">Substack Post ↗</a>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const topPromptBtn = document.getElementById("topCopyPromptBtn");
+  topPromptBtn.addEventListener("click", () =>
+    copyTextWithFeedback(fw.ai_prompt, topPromptBtn, "✨ Copy AI Coaching Prompt")
+  );
+
+  const topNotionBtn = document.getElementById("topCopyNotionBtn");
+  topNotionBtn.addEventListener("click", () =>
+    copyTextWithFeedback(fw.copy_template, topNotionBtn, "📋 Copy Notion Template")
+  );
+
+  const copyBtn = document.getElementById("copyTemplateBtn");
+  copyBtn.addEventListener("click", () =>
+    copyTextWithFeedback(fw.copy_template, copyBtn, "Copy in 1 Click")
+  );
+
+  drawerBackdropEl.hidden = false;
+  detailDrawerEl.hidden = false;
+  detailDrawerEl.classList.add("is-open");
+  document.body.style.overflow = "hidden";
+  drawerBodyEl.scrollTop = 0;
+}
+
+function closeDrawer() {
+  drawerBackdropEl.hidden = true;
+  detailDrawerEl.hidden = true;
+  detailDrawerEl.classList.remove("is-open");
+  drawerBodyEl.innerHTML = "";
+  document.body.style.overflow = "";
+  state.activeId = null;
+}
+
+function wireEvents() {
+  themeToggleEl.addEventListener("click", toggleTheme);
+
+  document.querySelectorAll("#audienceToggle .seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#audienceToggle .seg-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.audience = btn.dataset.audience;
+      render();
+    });
+  });
+
+  document.querySelectorAll("#viewModeToggle .seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#viewModeToggle .seg-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.layout = btn.dataset.layout;
+      render();
+    });
+  });
+
+  searchInputEl.addEventListener("input", (e) => {
+    state.query = e.target.value;
+    render();
+  });
+
+  const resetAll = (e) => {
+    if (e) e.preventDefault();
+    state.audience = "all";
+    state.frameworkTag = "All";
+    state.listStage = "all";
+    state.query = "";
+    state.expandedCols.clear();
+    searchInputEl.value = "";
+    document.querySelectorAll("#audienceToggle .seg-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.audience === "all");
+    });
+    render();
+  };
+
+  clearFiltersBtn.addEventListener("click", resetAll);
+  resetBrandEl.addEventListener("click", resetAll);
+
+  const tryFlagshipBtn = document.getElementById("tryFlagshipBtn");
+  if (tryFlagshipBtn) {
+    tryFlagshipBtn.addEventListener("click", () => {
+      const board = document.getElementById("boardWorkspace");
+      if (board) board.scrollIntoView({ behavior: "smooth" });
+      openDrawerById("opportunity-solution-tree");
+    });
+  }
+
+  closeDrawerBtn.addEventListener("click", closeDrawer);
+  drawerBackdropEl.addEventListener("click", closeDrawer);
+
+  prevCardBtn.addEventListener("click", () => {
+    const idx = state.filtered.findIndex((f) => f.id === state.activeId);
+    if (idx > 0) openDrawerAtIndex(idx - 1);
+  });
+  nextCardBtn.addEventListener("click", () => {
+    const idx = state.filtered.findIndex((f) => f.id === state.activeId);
+    if (idx !== -1 && idx < state.filtered.length - 1) openDrawerAtIndex(idx + 1);
+  });
+
+  debateTabBtn.addEventListener("click", () => {
+    v2ModalBackdrop.hidden = false;
+  });
+  const closeV2 = () => { v2ModalBackdrop.hidden = true; };
+  closeV2ModalBtn.addEventListener("click", closeV2);
+  gotItV2Btn.addEventListener("click", closeV2);
+  v2ModalBackdrop.addEventListener("click", (e) => {
+    if (e.target === v2ModalBackdrop) closeV2();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInputEl && detailDrawerEl.hidden) {
+      e.preventDefault();
+      searchInputEl.focus();
+    } else if (e.key === "Escape") {
+      if (!v2ModalBackdrop.hidden) closeV2();
+      else if (!detailDrawerEl.hidden) closeDrawer();
+    } else if (!detailDrawerEl.hidden) {
+      const idx = state.filtered.findIndex((f) => f.id === state.activeId);
+      if (e.key === "ArrowLeft" && idx > 0) openDrawerAtIndex(idx - 1);
+      if (e.key === "ArrowRight" && idx !== -1 && idx < state.filtered.length - 1) openDrawerAtIndex(idx + 1);
+    }
+  });
+}
+
+async function init() {
+  initTheme();
+  wireEvents();
+  if (Array.isArray(window.GROWTHPOD_FRAMEWORKS)) {
+    state.all = window.GROWTHPOD_FRAMEWORKS;
+  } else {
+    const res = await fetch("data/frameworks.json");
+    state.all = await res.json();
+  }
+  render();
+}
+
+init();

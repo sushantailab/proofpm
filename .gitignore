@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+*.pyc
+scripts/mined_candidates.json
+PM_INTERVIEW_PLAYBOOK.md
+CONTENT_LAUNCH_KIT.md
