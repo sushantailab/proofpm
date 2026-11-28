@@ -52,13 +52,6 @@ python3 -m http.server 8080
 
 ---
 
-## Product Management Case Study Docs
-- [PRD.md](./PRD.md) — v1 Product Strategy & 1-Page PRD
-- [PRD_v1.2.md](./PRD_v1.2.md) — Post-dogfooding Feature Mini-PRD
-- [BUILD_JOURNEY.md](./BUILD_JOURNEY.md) — End-to-End 0-to-1 Build Log
-
----
-
 ## Attribution & License Compliance
 Grounded in **The Growth Podcast with Aakash Gupta** ([news.aakashg.com](https://www.news.aakashg.com)). Source transcripts from [aakashg/growth-podcast-transcripts](https://github.com/aakashg/growth-podcast-transcripts). Raw transcript files are not re-hosted; every quote links back to its original YouTube timestamp and Substack episode.
 
