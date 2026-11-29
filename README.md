@@ -2,45 +2,44 @@
   <img src="assets/proofpm-logo.png" alt="ProofPM — Operator-Verified PM Playbooks" height="44" />
 </p>
 
-# ProofPM — Operator-Verified PM Playbooks (Zero AI Slop)
+# ProofPM — Product Playbooks With Source Clips
 
-**Stuck on a product problem? Grab a battle-tested playbook in 15 seconds.**
+**Solve real product problems with playbooks you can verify.**
 
-ProofPM turns **148 deduplicated episodes** (218 hours) of [*The Growth Podcast with Aakash Gupta*](https://www.news.aakashg.com) into a clean, zero-login **Notion-style 6-Column Kanban Board** — complete with 4-step playbooks, **1-click AI Coaching Prompts & Notion Templates**, guest LinkedIn links, **100% character-for-character verbatim quotes**, and embedded YouTube clips cued to the exact minute.
+ProofPM is an independent project built from public transcripts of [*The Growth Podcast with Aakash Gupta*](https://www.news.aakashg.com). Describe a product problem (e.g., *"Users drop off on the last 2 steps of our signup form"* or *"Our teachers stop using the app after week 1"*) to get up to 3 matched playbooks with 4 action steps, **1-click Build & Strategy AI Prompts**, Notion checklists, **verbatim quotes checked against aired transcripts**, and embedded YouTube clips cued to the exact minute.
 
 > **Live Demo:** **[https://proofpm.netlify.app](https://proofpm.netlify.app)** *(zero login, zero API keys)*
 
 ## Preview
 
-### 1. Instant Problem Diagnoser & Custom 1-Click Vibe-Code Prompt (v2.0)
-![ProofPM v2.0 Problem Diagnoser & Hero](assets/screenshot-hero.jpg)
+### 1. Instant Problem Diagnoser & 1-Click Build/Strategy Prompts (v2.1)
+![ProofPM v2.1 Problem Diagnoser & Hero](assets/screenshot-hero.jpg)
 
-### 2. 6-Column Notion Kanban Board (148 Deduplicated Playbooks)
+### 2. 6-Column Notion Kanban Board (148 Playbooks by Product Stage)
 ![ProofPM 6-Column Notion Kanban Board](assets/screenshot-kanban.jpg)
 
-### 3. Playbook Drawer — 1-Click AI Prompt, Notion Template, Verbatim Quote & YouTube Clip
+### 3. Playbook Drawer — Action Steps, Verbatim Quote, Notion Checklist & YouTube Clip
 ![ProofPM Slide-Over Playbook Drawer](assets/screenshot-drawer.jpg)
 
 ---
 
-## Why I Built ProofPM (Instead of Another AI Chatbot)
-On `r/ProductManagement`, the #1 frustration PMs share about ChatGPT and Claude is **"the generic AI output trap" ("AI slop")**—asking an LLM for strategy, pricing, or PRDs from scratch produces bloated, generic advice that engineers ignore. Meanwhile, real operator wisdom from CPOs and Growth leaders at Google, Meta, Airbnb, OpenAI, Linear, Zapier, Spotify, Webflow, and Amazon is buried inside 2-hour podcasts.
-
-**ProofPM bridges both:**
-1. **Pick your exact bottleneck** across 6 JTBD PM Lifecycle stages (*Discovery & Users · Strategy & Positioning · AI Building & Evals · Growth & PLG · Pricing & Monetization · Career & Interviews*).
-2. **Inspect operator-verified proof** — 4 concrete steps, 100% verbatim quote, transcript-verified framework tags (`#RICE`, `#JTBD`, `#North Star`, `#OST`, `#Playing to Win`, `#CIRCLES`, `#AI Evals`, `#MCP`, `#PLG`), and embedded YouTube video cued `-15s` before the quote.
-3. **Copy into Notion or AI in 1 click** — grab a ready-to-paste Notion checklist or a zero-slop AI coaching prompt right above the fold.
+## Why I Built ProofPM
+1. **Describe the problem:** Type what's stuck in plain English (with strict relevance gating so off-topic queries return an honest *"No strong match"* state instead of fake matches).
+2. **Check the proof:** Every playbook includes 4 action steps synthesized from the episode, a verbatim quote verified character-for-character against the transcript, and an embedded YouTube clip cued `-15s` before the quote.
+3. **Put it to work:** Copy a **Build Prompt** (for Claude Code / Cursor / Lovable), **Strategy Prompt**, or **Notion Checklist** in 1 click.
 
 ---
 
 ## Data Integrity & Automated Verification
-During my repository audit, I caught that `<!-- sponsor -->` blocks and the `bundle.akashg.com` pre-roll read can contaminate naive keyword/tool scans. To guarantee trust:
-- `scripts/mine_passages.py` & `scripts/expand_catalog.py` strip YAML frontmatter, sponsor blocks, bundle promos, and `<90s` teaser clips, and deduplicate overlapping episodes (`166 → 148` unique playbooks).
-- `scripts/enrich_v1_2.py` scans cleaned transcripts to attach verified framework tags and generate tailored AI coaching prompts.
-- `scripts/verify_dataset.py` enforces **100% character-for-character verbatim quote verification** (`148/148` pass), **0% sponsor contamination**, and **100% valid YouTube, Substack & LinkedIn links**.
+During my repository audit, I caught that `<!-- sponsor -->` blocks and the `bundle.akashg.com` pre-roll read can pollute naive keyword scans. To guarantee trust:
+- `scripts/mine_passages.py` & `scripts/expand_catalog.py` strip YAML frontmatter, sponsor blocks, bundle promos, and `<90s` teasers, deduplicating overlapping episodes (`166 → 148` unique playbooks).
+- `scripts/enrich_v1_2.py` enforces frequency thresholds so framework tags (`#RICE`, `#JTBD`, `#OST`, `#Playing to Win`, `#AI Evals`, `#PLG`, `#MCP`) reflect primary episode topics rather than passing mentions.
+- `scripts/verify_dataset.py` verifies **148/148 quotes character-for-character verbatim** with **0% sponsor contamination**.
+- `scripts/test_diagnoser.js` runs a **25-scenario eval suite** (21 real PM problems + 4 nonsense rejection checks) passing **25/25** in `< 20ms`.
 
 ```bash
 python3 scripts/verify_dataset.py
+node scripts/test_diagnoser.js
 ```
 
 ---

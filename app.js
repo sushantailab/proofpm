@@ -161,10 +161,8 @@ function toggleTheme() {
 function updateCounts() {
   const q = state.query.trim().toLowerCase();
   const base = state.all.filter((fw) => matchesQuery(fw, q));
-  if (totalBadgeEl) totalBadgeEl.textContent = `${state.all.length} deduplicated episodes`;
-  document.getElementById("countAll").textContent = base.length;
-  document.getElementById("countNew").textContent = base.filter((f) => matchesAudience(f, "new-to-pm")).length;
-  document.getElementById("countAi").textContent = base.filter((f) => matchesAudience(f, "building-with-ai")).length;
+  const countAllEl = document.getElementById("countAll");
+  if (countAllEl) countAllEl.textContent = base.length;
 }
 
 function renderFrameworkStrip() {
@@ -210,23 +208,14 @@ function renderKanban() {
             : visible
                 .map(
                   (fw) => `
-          <article class="k-card" tabindex="0" role="button" data-id="${escapeHtml(fw.id)}" aria-label="Open ${escapeHtml(fw.name)}">
+          <article class="k-card" tabindex="0" role="button" data-id="${escapeHtml(fw.id)}" aria-label="Open ${escapeHtml(fw.name)} by ${escapeHtml(fw.guest)}">
             <h3 class="k-title">${escapeHtml(fw.name)}</h3>
             <div class="k-guest-row">
               <span class="k-guest">${escapeHtml(fw.guest)}</span>
             </div>
-            <div class="k-fw-tags">
-              ${(fw.framework_tags || [])
-                .slice(0, 2)
-                .map((t) => `<span class="k-fw-tag">#${escapeHtml(t)}</span>`)
-                .join("")}
-            </div>
             <div class="k-meta-row">
-              <div class="k-meta-left">
-                <span class="mini-tag">${escapeHtml(AUDIENCE_SHORT[fw.audience] || "All PMs")}</span>
-                <a class="mini-li" href="${escapeHtml(fw.linkedin_url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(fw.guest)} on LinkedIn" onclick="event.stopPropagation()">in</a>
-              </div>
-              <span class="ts-mini">▶ ${escapeHtml(shortTs(fw.timestamp_hhmmss))}</span>
+              <span class="k-fw-tag">#${escapeHtml((fw.framework_tags || [])[0] || "Playbook")}</span>
+              <span class="ts-mini">Clip at ${escapeHtml(shortTs(fw.timestamp_hhmmss))}</span>
             </div>
           </article>
         `
@@ -309,7 +298,7 @@ function renderList() {
         <div class="list-title">${escapeHtml(fw.name)}</div>
         <div class="list-guest-wrap">
           <span class="list-guest">${escapeHtml(fw.guest)}</span>
-          <a class="mini-li" href="${escapeHtml(fw.linkedin_url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(fw.guest)} on LinkedIn" onclick="event.stopPropagation()">in</a>
+          <a class="mini-li" href="${escapeHtml(fw.linkedin_url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(fw.guest)} on LinkedIn" title="${escapeHtml(fw.guest)} on LinkedIn" onclick="event.stopPropagation()">in</a>
         </div>
         <div>
           <span class="stage-pill">
@@ -419,11 +408,12 @@ function openDrawerAtIndex(index) {
           .map((t) => `<span class="k-fw-tag">#${escapeHtml(t)}</span>`)
           .join("")}
       </div>
-      <!-- F1: Above-the-Fold Dual Copy Bar (Zero Scrolling) -->
+      <!-- Consistent Dual Copy Bar (Zero Scrolling) -->
       <div class="drawer-copy-bar">
-        <button class="drawer-copy-btn primary" id="topCopyPromptBtn" type="button">✨ Copy AI Coaching Prompt</button>
-        <button class="drawer-copy-btn secondary" id="topCopyNotionBtn" type="button">📋 Copy Notion Template</button>
+        <button class="drawer-copy-btn primary" id="topCopyPromptBtn" type="button">⚡ Copy Build Prompt</button>
+        <button class="drawer-copy-btn secondary" id="topCopyNotionBtn" type="button">📋 Copy Notion Checklist</button>
       </div>
+      <div class="copy-hint" id="drawerCopyHint" hidden>Copied! Paste it into your AI tool or Notion and add your own product context.</div>
     </div>
 
     <div class="callout-box">
@@ -431,7 +421,7 @@ function openDrawerAtIndex(index) {
     </div>
 
     <div>
-      <h3 class="drawer-section-title">Monday-Morning Playbook</h3>
+      <h3 class="drawer-section-title">4 Action Steps</h3>
       <ol class="steps-list">
         ${fw.steps
           .map(
@@ -443,12 +433,13 @@ function openDrawerAtIndex(index) {
           )
           .join("")}
       </ol>
+      <p class="steps-note">Summary steps synthesized from the episode; quote below is checked verbatim against the transcript.</p>
     </div>
 
     <div class="template-card">
       <div class="template-header">
-        <span class="template-label">Notion Template / AI Prompt</span>
-        <button class="copy-btn" id="copyTemplateBtn" type="button">Copy in 1 Click</button>
+        <span class="template-label">Notion Checklist</span>
+        <button class="copy-btn" id="copyTemplateBtn" type="button">Copy Notion Checklist</button>
       </div>
       <pre class="template-pre" id="templatePre">${escapeHtml(fw.copy_template)}</pre>
     </div>
@@ -459,7 +450,7 @@ function openDrawerAtIndex(index) {
         <p class="quote-text">“${escapeHtml(fw.verbatim_quote)}”</p>
         <div class="quote-meta">
           <span>— <strong>${escapeHtml(fw.quote_speaker)}</strong> at <code>${escapeHtml(fw.timestamp_hhmmss)}</code></span>
-          <span class="verified-badge">✓ Verified verbatim</span>
+          <span class="verified-badge">✓ Checked against transcript</span>
         </div>
       </blockquote>
     </div>
@@ -481,19 +472,28 @@ function openDrawerAtIndex(index) {
     </div>
   `;
 
+  const drawerCopyHint = document.getElementById("drawerCopyHint");
+  const showDrawerHint = () => {
+    if (!drawerCopyHint) return;
+    drawerCopyHint.hidden = false;
+    setTimeout(() => { drawerCopyHint.hidden = true; }, 3500);
+  };
+
   const topPromptBtn = document.getElementById("topCopyPromptBtn");
-  topPromptBtn.addEventListener("click", () =>
-    copyTextWithFeedback(fw.ai_prompt, topPromptBtn, "✨ Copy AI Coaching Prompt")
-  );
+  topPromptBtn.addEventListener("click", () => {
+    copyTextWithFeedback(fw.ai_prompt, topPromptBtn, "⚡ Copy Build Prompt");
+    showDrawerHint();
+  });
 
   const topNotionBtn = document.getElementById("topCopyNotionBtn");
-  topNotionBtn.addEventListener("click", () =>
-    copyTextWithFeedback(fw.copy_template, topNotionBtn, "📋 Copy Notion Template")
-  );
+  topNotionBtn.addEventListener("click", () => {
+    copyTextWithFeedback(fw.copy_template, topNotionBtn, "📋 Copy Notion Checklist");
+    showDrawerHint();
+  });
 
   const copyBtn = document.getElementById("copyTemplateBtn");
   copyBtn.addEventListener("click", () =>
-    copyTextWithFeedback(fw.copy_template, copyBtn, "Copy in 1 Click")
+    copyTextWithFeedback(fw.copy_template, copyBtn, "Copy Notion Checklist")
   );
 
   drawerBackdropEl.hidden = false;
@@ -576,27 +576,52 @@ function wireEvents() {
     const res = window.ProofPMDiagnoser.diagnoseProblem(q, state.all);
     if (!res) return;
 
-    const st = STAGE_MAP[res.detectedStage] || STAGES[0];
     diagResultEl.hidden = false;
+
+    // Honest "No strong match" state for nonsense / unrelated inputs
+    if (res.noMatch) {
+      diagResultEl.innerHTML = `
+        <div class="diag-header">
+          <div>
+            <div class="diag-eyebrow">NO STRONG MATCH FOUND</div>
+            <p class="diag-problem-echo">We couldn't find a strong playbook match for “${escapeHtml(res.query)}”.</p>
+          </div>
+          <button type="button" class="drawer-icon-btn" id="closeDiagBtn" title="Clear" aria-label="Clear search">✕</button>
+        </div>
+        <div class="no-match-body">
+          <p class="no-match-hint">Try naming the <strong>user</strong>, the <strong>step where they get stuck</strong>, and <strong>what you expected</strong>—or try one of these PM topics:</p>
+          <div class="no-match-chips">
+            ${res.suggestedTopics
+              .map(
+                (t) => `<button type="button" class="ex-chip" data-suggest="${escapeHtml(t.query)}">${escapeHtml(t.label)}</button>`
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+      document.getElementById("closeDiagBtn").addEventListener("click", () => {
+        diagResultEl.hidden = true;
+        diagResultEl.innerHTML = "";
+      });
+      diagResultEl.querySelectorAll("[data-suggest]").forEach((btn) => {
+        btn.addEventListener("click", () => runDiagnosis(btn.dataset.suggest));
+      });
+      return;
+    }
+
+    const st = STAGE_MAP[res.detectedStage] || STAGES[0];
+    // Show matched playbooks FIRST (leading with "Why it fits"), then Copy Prompt buttons BELOW!
     diagResultEl.innerHTML = `
       <div class="diag-header">
         <div>
           <div class="diag-eyebrow">
             <span class="stage-dot dot-${st.id}" aria-hidden="true"></span>
-            DETECTED BOTTLENECK · ${escapeHtml(res.bottleneckLabel)}
+            ${escapeHtml(res.bottleneckLabel)}
           </div>
-          <p class="diag-problem-echo">“${escapeHtml(res.query)}”</p>
+          <p class="diag-problem-echo">Playbooks for: “${escapeHtml(res.query)}”</p>
         </div>
         <button type="button" class="drawer-icon-btn" id="closeDiagBtn" title="Clear diagnosis" aria-label="Clear diagnosis">✕</button>
       </div>
-
-      <div class="diag-prompt-bar">
-        <button type="button" class="drawer-copy-btn primary" id="copyVibeFixBtn">⚡ Copy Vibe-Code Fix Prompt (Claude / Cursor / Lovable)</button>
-        <button type="button" class="drawer-copy-btn secondary" id="copyStratFixBtn">✨ Copy PM Strategy Prompt</button>
-        <button type="button" class="btn-secondary" id="togglePromptPreviewBtn">Preview Prompt ▾</button>
-      </div>
-
-      <pre class="diag-prompt-preview" id="diagPromptPreview" hidden>${escapeHtml(res.vibeCodePrompt)}</pre>
 
       <div class="diag-matches-grid">
         ${res.matches
@@ -608,16 +633,25 @@ function wireEvents() {
               <div class="diag-match-rank">MATCH #${idx + 1} · ${escapeHtml((fw.framework_tags || [])[0] || "Playbook")}</div>
               <h3 class="diag-match-title">${escapeHtml(fw.name)}</h3>
               <div class="diag-match-guest">${escapeHtml(fw.guest)}</div>
-              <p class="diag-match-quote">“${escapeHtml(fw.verbatim_quote)}”</p>
+              <p class="diag-match-fit"><strong>Why it fits:</strong> ${escapeHtml(fw.when_to_use)}</p>
             </div>
             <div class="diag-match-actions">
-              <button type="button" class="diag-open-btn" data-diag-open="${escapeHtml(fw.id)}">Open Playbook →</button>
-              <a class="ts-mini" href="${escapeHtml(ytDeepLink)}" target="_blank" rel="noopener noreferrer" title="Watch exact YouTube minute">▶ ${escapeHtml(shortTs(fw.timestamp_hhmmss))}</a>
+              <button type="button" class="diag-open-btn" data-diag-open="${escapeHtml(fw.id)}">See the 4 steps →</button>
+              <a class="ts-mini" href="${escapeHtml(ytDeepLink)}" target="_blank" rel="noopener noreferrer" title="Watch source clip at ${escapeHtml(fw.timestamp_hhmmss)}">Clip at ${escapeHtml(shortTs(fw.timestamp_hhmmss))}</a>
             </div>
           </div>`;
           })
           .join("")}
       </div>
+
+      <div class="diag-prompt-bar">
+        <button type="button" class="drawer-copy-btn primary" id="copyBuildPromptBtn">⚡ Copy Build Prompt</button>
+        <button type="button" class="drawer-copy-btn secondary" id="copyStratPromptBtn">Copy Strategy Prompt</button>
+        <button type="button" class="btn-secondary" id="togglePromptPreviewBtn">Preview Prompt ▾</button>
+      </div>
+      <div class="copy-hint" id="diagCopyHint" hidden>Copied! Paste it into Claude, Cursor, or ChatGPT and add your own product context.</div>
+
+      <pre class="diag-prompt-preview" id="diagPromptPreview" hidden>${escapeHtml(res.buildPrompt)}</pre>
     `;
 
     document.getElementById("closeDiagBtn").addEventListener("click", () => {
@@ -625,23 +659,24 @@ function wireEvents() {
       diagResultEl.innerHTML = "";
     });
 
-    const vibeBtn = document.getElementById("copyVibeFixBtn");
-    vibeBtn.addEventListener("click", () =>
-      copyTextWithFeedback(
-        res.vibeCodePrompt,
-        vibeBtn,
-        "⚡ Copy Vibe-Code Fix Prompt (Claude / Cursor / Lovable)"
-      )
-    );
+    const diagCopyHint = document.getElementById("diagCopyHint");
+    const showDiagHint = () => {
+      if (!diagCopyHint) return;
+      diagCopyHint.hidden = false;
+      setTimeout(() => { diagCopyHint.hidden = true; }, 3500);
+    };
 
-    const stratBtn = document.getElementById("copyStratFixBtn");
-    stratBtn.addEventListener("click", () =>
-      copyTextWithFeedback(
-        res.strategyPrompt,
-        stratBtn,
-        "✨ Copy PM Strategy Prompt"
-      )
-    );
+    const buildBtn = document.getElementById("copyBuildPromptBtn");
+    buildBtn.addEventListener("click", () => {
+      copyTextWithFeedback(res.buildPrompt, buildBtn, "⚡ Copy Build Prompt");
+      showDiagHint();
+    });
+
+    const stratBtn = document.getElementById("copyStratPromptBtn");
+    stratBtn.addEventListener("click", () => {
+      copyTextWithFeedback(res.strategyPrompt, stratBtn, "Copy Strategy Prompt");
+      showDiagHint();
+    });
 
     const previewBtn = document.getElementById("togglePromptPreviewBtn");
     const previewPre = document.getElementById("diagPromptPreview");
@@ -652,12 +687,9 @@ function wireEvents() {
 
     diagResultEl.querySelectorAll("[data-diag-open]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        // Ensure card is openable even if board filters are active
         const fwId = btn.dataset.diagOpen;
         const idx = state.filtered.findIndex((f) => f.id === fwId);
-        if (idx === -1) {
-          resetAll();
-        }
+        if (idx === -1) resetAll();
         openDrawerById(fwId);
       });
     });
