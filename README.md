@@ -62,5 +62,5 @@ Grounded in **The Growth Podcast with Aakash Gupta** ([news.aakashg.com](https:/
 
 ## Built By
 **Sushant Mahapatra** — EdTech Product Lead & AI-Native Builder  
-10+ years co-founding K–12 learning systems reaching 3,000+ schools, 12,000+ teachers, and 100K+ app downloads.  
+10+ years co-founding and building K–12 learning systems, now turning real user problems into live AI-native prototypes and products.  
 🔗 [Connect on LinkedIn →](https://www.linkedin.com/in/sushant-mahapatra-53953258/)

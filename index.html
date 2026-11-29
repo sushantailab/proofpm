@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=16" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body>
   <!-- Compact Notion-style Top Navigation Bar -->
@@ -36,30 +36,6 @@
       </div>
 
       <div class="topbar-right">
-        <div class="search-wrap">
-          <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input
-            type="search"
-            id="searchInput"
-            class="search-input"
-            placeholder="Search 148 playbooks, guests..."
-            aria-label="Search frameworks or guests"
-            autocomplete="off"
-          />
-          <kbd class="kbd-hint">/</kbd>
-        </div>
-
-        <a href="#builderProfile" class="builder-pill" title="About the Builder — Sushant Mahapatra">
-          <span class="avatar-mini" aria-hidden="true">
-            <img src="assets/sushant.jpg" alt="Sushant Mahapatra" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
-            <span class="avatar-fallback" style="display:none;">SM</span>
-          </span>
-          <span class="builder-pill-name">Sushant</span>
-        </a>
-
         <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle Light/Dark theme" title="Toggle Light / Dark B&W mode">
           <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="5"></circle>
@@ -80,7 +56,7 @@
     </div>
   </header>
 
-  <!-- Commercial Notion/Linear-Style Editorial Hero Section -->
+  <!-- BAND 1: Crisp Above-the-Fold Hero (Single Focus: Problem Diagnoser + Credibility Logos) -->
   <section class="hero" aria-label="Introduction">
     <div class="hero-inner">
       <div class="hero-audience-pill">
@@ -94,61 +70,41 @@
       </h1>
 
       <p class="hero-subtitle">
-        Stuck on user drop-off, pricing, or AI evals? Skip 2-hour podcasts and textbook LLM fluff. Grab <strong>148 operator-verified playbooks</strong> from CPOs &amp; Growth leaders—with 1-click AI prompts, Notion templates, and the exact YouTube minute.
+        Describe your bottleneck below to get <strong>3 operator-verified playbooks</strong> from CPOs &amp; Growth leaders—plus a 1-click Vibe-Code prompt and the exact YouTube minute.
       </p>
 
-      <div class="hero-ctas">
-        <a href="#boardWorkspace" class="hero-btn-primary">
-          Explore the PM Board ↓
-        </a>
-        <button type="button" class="hero-btn-secondary" id="tryFlagshipBtn">
-          Open a Sample Playbook →
-        </button>
+      <!-- v2.0: Instant Problem Diagnoser & Custom Vibe-Code Prompt Box -->
+      <div class="diagnoser-shell" id="diagnoserShell">
+        <form class="diagnoser-form" id="diagnoserForm" role="search" aria-label="Diagnose a product problem">
+          <input
+            type="text"
+            id="diagnoserInput"
+            class="diagnoser-input"
+            placeholder='Describe your product problem (e.g. "Drop in users on last 2 steps of form")...'
+            autocomplete="off"
+          />
+          <button type="submit" class="diagnoser-submit" id="diagnoserSubmitBtn">
+            Diagnose →
+          </button>
+        </form>
+
+        <div class="diagnoser-examples" aria-label="Trending 2026 PM problems">
+          <span class="ex-label">Trending:</span>
+          <button type="button" class="ex-chip" data-problem="Users drop off on the last 2 steps of our signup form">Drop in last 2 form steps</button>
+          <button type="button" class="ex-chip" data-problem="How should I price a new AI feature without losing margin?">How to price an AI feature</button>
+          <button type="button" class="ex-chip" data-problem="Execs pressure us to 'just add AI' without a clear user problem">Execs say "just add AI"</button>
+          <button type="button" class="ex-chip" data-problem="Our AI agent looks great in demo but hallucinates and fails in production">AI demo fails in prod</button>
+          <button type="button" class="ex-chip" data-problem="Stakeholders send bloated 20-page AI-slop PRDs nobody reads">Drowning in AI-slop PRDs</button>
+        </div>
+
+        <!-- Inline Diagnosis Result Panel (hidden until user diagnoses) -->
+        <div class="diag-result" id="diagResult" hidden></div>
       </div>
 
-      <!-- Magnify the Real Problem: Voice-of-PMs Stickers (from r/ProductManagement) -->
-      <div class="pain-section" aria-label="Real PM problems observed on Reddit">
-        <div class="pain-kicker">
-          <span class="reddit-dot" aria-hidden="true">r/</span>
-          SOUND FAMILIAR? TOP FRUSTRATIONS FROM <strong>r/ProductManagement</strong>
-        </div>
-        <div class="pain-grid">
-          <div class="pain-sticker">
-            <div class="pain-tag">The Generic AI Trap</div>
-            <p class="pain-quote">“Asking ChatGPT or Claude for a PRD or strategy from scratch gives bloated, buzzword-heavy ‘AI slop’ that engineers and stakeholders ignore.”</p>
-          </div>
-          <div class="pain-sticker">
-            <div class="pain-tag">The 2-Hour Podcast Problem</div>
-            <p class="pain-quote">“Real CPO wisdom is buried inside 2-hour podcasts—nobody has time to scrub YouTube videos when user activation drops on Monday morning.”</p>
-          </div>
-          <div class="pain-sticker">
-            <div class="pain-tag">Missing Operator Context</div>
-            <p class="pain-quote">“Open-ended AI chat fails without structured frameworks (JTBD, RICE, AI Evals). You need battle-tested operator context before prompting.”</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="solution-bridge" aria-hidden="true">
-        <span>↓ HOW PROOFPM SOLVES THIS IN 15 SECONDS</span>
-      </div>
-
-      <!-- Spacious Rule-of-Three Commercial Flow -->
-      <div class="hero-steps">
-        <div class="hero-step-card">
-          <div class="hero-step-num">01</div>
-          <h2 class="hero-step-title">Pick your exact bottleneck</h2>
-          <p class="hero-step-desc">User drop-off, pricing, discovery, or AI evals—jump straight to your PM stage instead of searching blindly.</p>
-        </div>
-        <div class="hero-step-card">
-          <div class="hero-step-num">02</div>
-          <h2 class="hero-step-title">Read operator-verified steps</h2>
-          <p class="hero-step-desc">Every playbook comes with 4 concrete steps, a 100% verbatim transcript quote, and the exact YouTube video minute.</p>
-        </div>
-        <div class="hero-step-card">
-          <div class="hero-step-num">03</div>
-          <h2 class="hero-step-title">Copy into Notion or AI</h2>
-          <p class="hero-step-desc">Paste our 1-click Notion checklist or zero-slop AI coaching prompt straight into Claude or ChatGPT.</p>
-        </div>
+      <div class="hero-secondary-links">
+        <a href="#boardWorkspace" class="hero-subtle-link">Browse all 148 playbooks ↓</a>
+        <span class="hero-sep" aria-hidden="true">·</span>
+        <button type="button" class="hero-subtle-link" id="tryFlagshipBtn">Open a sample playbook →</button>
       </div>
 
       <!-- Subtle Operator Credibility Strip (Monochrome SVG Brand Marks) -->
@@ -196,6 +152,55 @@
     </div>
   </section>
 
+  <!-- BAND 2: Dedicated Warm-Gray "Why ProofPM?" Story Section (Zero Hero Clutter!) -->
+  <section class="story-band" aria-label="Why ProofPM">
+    <div class="story-inner">
+      <div class="story-header">
+        <div class="pain-kicker">
+          <span class="reddit-dot" aria-hidden="true">r/</span>
+          SOUND FAMILIAR? TOP FRUSTRATIONS FROM <strong>r/ProductManagement</strong>
+        </div>
+      </div>
+
+      <div class="pain-grid">
+        <div class="pain-sticker">
+          <div class="pain-tag">The Generic AI Trap</div>
+          <p class="pain-quote">“Asking ChatGPT or Claude for a PRD or strategy from scratch gives bloated, buzzword-heavy ‘AI slop’ that engineers and stakeholders ignore.”</p>
+        </div>
+        <div class="pain-sticker">
+          <div class="pain-tag">The 2-Hour Podcast Problem</div>
+          <p class="pain-quote">“Real CPO wisdom is buried inside 2-hour podcasts—nobody has time to scrub YouTube videos when user activation drops on Monday morning.”</p>
+        </div>
+        <div class="pain-sticker">
+          <div class="pain-tag">Missing Operator Context</div>
+          <p class="pain-quote">“Open-ended AI chat fails without structured frameworks (JTBD, RICE, AI Evals). You need battle-tested operator context before prompting.”</p>
+        </div>
+      </div>
+
+      <div class="solution-bridge" aria-hidden="true">
+        <span>↓ HOW PROOFPM SOLVES THIS IN 15 SECONDS</span>
+      </div>
+
+      <div class="hero-steps">
+        <div class="hero-step-card">
+          <div class="hero-step-num">01</div>
+          <h2 class="hero-step-title">Describe or pick your bottleneck</h2>
+          <p class="hero-step-desc">Type your real pain (like form drop-off or AI evals) or pick a stage—zero blank-canvas guesswork.</p>
+        </div>
+        <div class="hero-step-card">
+          <div class="hero-step-num">02</div>
+          <h2 class="hero-step-title">Verify with real operator proof</h2>
+          <p class="hero-step-desc">Inspect 4 concrete steps, a 100% verbatim transcript quote, and the exact YouTube video minute.</p>
+        </div>
+        <div class="hero-step-card">
+          <div class="hero-step-num">03</div>
+          <h2 class="hero-step-title">Vibe-code or paste in 1 click</h2>
+          <p class="hero-step-desc">Copy a custom Vibe-Code prompt or Notion checklist straight into Claude Code, Cursor, or ChatGPT.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <main class="workspace" id="boardWorkspace">
     <!-- Slim Board Toolbar (Controls right above the Kanban Board) -->
     <section class="toolbar">
@@ -205,6 +210,23 @@
       </div>
 
       <div class="toolbar-controls">
+        <!-- Contextual Board Filter Search -->
+        <div class="search-wrap">
+          <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="Filter by guest or keyword..."
+            aria-label="Filter playbooks by guest or keyword"
+            autocomplete="off"
+          />
+          <kbd class="kbd-hint">/</kbd>
+        </div>
+
         <!-- Audience Filter -->
         <div class="segmented-control" id="audienceToggle" role="group" aria-label="Filter by PM persona">
           <button class="seg-btn active" data-audience="all" type="button">
@@ -292,15 +314,8 @@
             </a>
           </div>
 
-          <div class="builder-stats">
-            <span class="stat-pill">10+ yrs EdTech Co-Founder</span>
-            <span class="stat-pill">3,000+ Schools</span>
-            <span class="stat-pill">12,000+ Teachers</span>
-            <span class="stat-pill">100K+ App Downloads</span>
-          </div>
-
           <p class="builder-bio">
-            With an engineering and STEM background, I spent 10+ years co-founding and building K–12 learning systems from the ground up—reaching 3,000+ schools, 12,000+ teachers, and 100K+ app downloads. Moving from curriculum and content strategy into Product Management, I realized that even the best content fails if the product experience gets in the way. Solving real problems requires owning the entire user journey—from discovery and UX design to onboarding and retention. Today, I work as an AI Builder, turning user problems into live, working prototypes and products using AI.
+            With an engineering and STEM background, I spent 10+ years co-founding and building K–12 learning systems from the ground up. Moving from curriculum and content strategy into Product Management, I realized that even the best content fails if the product experience gets in the way. Solving real problems requires owning the entire user journey—from discovery and UX design to onboarding and retention. Today, I work as an AI Builder, turning user problems into live, working prototypes and products using AI.
           </p>
         </div>
       </div>
@@ -357,6 +372,7 @@
   </div>
 
   <script src="data/frameworks.js?v=8"></script>
-  <script src="app.js?v=11"></script>
+  <script src="diagnoser.js?v=19"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

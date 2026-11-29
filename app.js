@@ -564,6 +564,117 @@ function wireEvents() {
     });
   }
 
+  // v2.0: Instant Problem Diagnoser & Custom Vibe-Code Prompt Engine
+  const diagnoserForm = document.getElementById("diagnoserForm");
+  const diagnoserInput = document.getElementById("diagnoserInput");
+  const diagResultEl = document.getElementById("diagResult");
+
+  function runDiagnosis(problemText) {
+    const q = String(problemText || "").trim();
+    if (!q || !window.ProofPMDiagnoser) return;
+    diagnoserInput.value = q;
+    const res = window.ProofPMDiagnoser.diagnoseProblem(q, state.all);
+    if (!res) return;
+
+    const st = STAGE_MAP[res.detectedStage] || STAGES[0];
+    diagResultEl.hidden = false;
+    diagResultEl.innerHTML = `
+      <div class="diag-header">
+        <div>
+          <div class="diag-eyebrow">
+            <span class="stage-dot dot-${st.id}" aria-hidden="true"></span>
+            DETECTED BOTTLENECK · ${escapeHtml(res.bottleneckLabel)}
+          </div>
+          <p class="diag-problem-echo">“${escapeHtml(res.query)}”</p>
+        </div>
+        <button type="button" class="drawer-icon-btn" id="closeDiagBtn" title="Clear diagnosis" aria-label="Clear diagnosis">✕</button>
+      </div>
+
+      <div class="diag-prompt-bar">
+        <button type="button" class="drawer-copy-btn primary" id="copyVibeFixBtn">⚡ Copy Vibe-Code Fix Prompt (Claude / Cursor / Lovable)</button>
+        <button type="button" class="drawer-copy-btn secondary" id="copyStratFixBtn">✨ Copy PM Strategy Prompt</button>
+        <button type="button" class="btn-secondary" id="togglePromptPreviewBtn">Preview Prompt ▾</button>
+      </div>
+
+      <pre class="diag-prompt-preview" id="diagPromptPreview" hidden>${escapeHtml(res.vibeCodePrompt)}</pre>
+
+      <div class="diag-matches-grid">
+        ${res.matches
+          .map((fw, idx) => {
+            const ytDeepLink = `${fw.youtube_url}&t=${fw.youtube_start_seconds}s`;
+            return `
+          <div class="diag-match-card">
+            <div>
+              <div class="diag-match-rank">MATCH #${idx + 1} · ${escapeHtml((fw.framework_tags || [])[0] || "Playbook")}</div>
+              <h3 class="diag-match-title">${escapeHtml(fw.name)}</h3>
+              <div class="diag-match-guest">${escapeHtml(fw.guest)}</div>
+              <p class="diag-match-quote">“${escapeHtml(fw.verbatim_quote)}”</p>
+            </div>
+            <div class="diag-match-actions">
+              <button type="button" class="diag-open-btn" data-diag-open="${escapeHtml(fw.id)}">Open Playbook →</button>
+              <a class="ts-mini" href="${escapeHtml(ytDeepLink)}" target="_blank" rel="noopener noreferrer" title="Watch exact YouTube minute">▶ ${escapeHtml(shortTs(fw.timestamp_hhmmss))}</a>
+            </div>
+          </div>`;
+          })
+          .join("")}
+      </div>
+    `;
+
+    document.getElementById("closeDiagBtn").addEventListener("click", () => {
+      diagResultEl.hidden = true;
+      diagResultEl.innerHTML = "";
+    });
+
+    const vibeBtn = document.getElementById("copyVibeFixBtn");
+    vibeBtn.addEventListener("click", () =>
+      copyTextWithFeedback(
+        res.vibeCodePrompt,
+        vibeBtn,
+        "⚡ Copy Vibe-Code Fix Prompt (Claude / Cursor / Lovable)"
+      )
+    );
+
+    const stratBtn = document.getElementById("copyStratFixBtn");
+    stratBtn.addEventListener("click", () =>
+      copyTextWithFeedback(
+        res.strategyPrompt,
+        stratBtn,
+        "✨ Copy PM Strategy Prompt"
+      )
+    );
+
+    const previewBtn = document.getElementById("togglePromptPreviewBtn");
+    const previewPre = document.getElementById("diagPromptPreview");
+    previewBtn.addEventListener("click", () => {
+      previewPre.hidden = !previewPre.hidden;
+      previewBtn.textContent = previewPre.hidden ? "Preview Prompt ▾" : "Hide Prompt ▴";
+    });
+
+    diagResultEl.querySelectorAll("[data-diag-open]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        // Ensure card is openable even if board filters are active
+        const fwId = btn.dataset.diagOpen;
+        const idx = state.filtered.findIndex((f) => f.id === fwId);
+        if (idx === -1) {
+          resetAll();
+        }
+        openDrawerById(fwId);
+      });
+    });
+  }
+
+  if (diagnoserForm) {
+    diagnoserForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runDiagnosis(diagnoserInput.value);
+    });
+    document.querySelectorAll(".ex-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        runDiagnosis(chip.dataset.problem);
+      });
+    });
+  }
+
   closeDrawerBtn.addEventListener("click", closeDrawer);
   drawerBackdropEl.addEventListener("click", closeDrawer);
 
