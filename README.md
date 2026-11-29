@@ -12,8 +12,8 @@ ProofPM turns **148 deduplicated episodes** (218 hours) of [*The Growth Podcast 
 
 ## Preview
 
-### 1. Problem-First Landing Page (Voice-of-PMs + 3-Step Solution)
-![ProofPM Landing Page Hero](assets/screenshot-hero.jpg)
+### 1. Instant Problem Diagnoser & Custom 1-Click Vibe-Code Prompt (v2.0)
+![ProofPM v2.0 Problem Diagnoser & Hero](assets/screenshot-hero.jpg)
 
 ### 2. 6-Column Notion Kanban Board (148 Deduplicated Playbooks)
 ![ProofPM 6-Column Notion Kanban Board](assets/screenshot-kanban.jpg)
