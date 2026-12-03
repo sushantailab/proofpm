@@ -1,19 +1,19 @@
 <p align="left">
-  <img src="assets/proofpm-logo.png" alt="ProofPM — Operator-Verified PM Playbooks" height="44" />
+  <img src="assets/proofpm-logo.png" alt="ProofPM — Product Playbooks With Source Clips" height="44" />
 </p>
 
 # ProofPM — Product Playbooks With Source Clips
 
 **Solve real product problems with playbooks you can verify.**
 
-ProofPM is an independent project built from public transcripts of [*The Growth Podcast with Aakash Gupta*](https://www.news.aakashg.com). Describe a product problem (e.g., *"Users drop off on the last 2 steps of our signup form"* or *"Our teachers stop using the app after week 1"*) to get up to 3 matched playbooks with 4 action steps, **1-click Build & Strategy AI Prompts**, Notion checklists, **verbatim quotes checked against aired transcripts**, and embedded YouTube clips cued to the exact minute.
+ProofPM is an independent, no-signup web app built from public transcripts of [*The Growth Podcast with Aakash Gupta*](https://www.news.aakashg.com). Describe a product problem (e.g., *"Users drop off on the last 2 steps of our signup form"* or *"Our teachers stop using the app after week 1"*) to get up to 3 matched playbooks with action steps, **1-click Build & Strategy AI Prompts**, Notion checklists, **verbatim quotes text-matched to published transcripts**, and embedded YouTube clips.
 
 > **Live Demo:** **[https://proofpm.netlify.app](https://proofpm.netlify.app)** *(zero login, zero API keys)*
 
 ## Preview
 
-### 1. Instant Problem Diagnoser & 1-Click Build/Strategy Prompts (v2.1)
-![ProofPM v2.1 Problem Diagnoser & Hero](assets/screenshot-hero.jpg)
+### 1. Instant Problem Diagnoser & 1-Click Build/Strategy Prompts
+![ProofPM Problem Diagnoser & Hero](assets/screenshot-hero.jpg)
 
 ### 2. 6-Column Notion Kanban Board (148 Playbooks by Product Stage)
 ![ProofPM 6-Column Notion Kanban Board](assets/screenshot-kanban.jpg)
@@ -23,19 +23,11 @@ ProofPM is an independent project built from public transcripts of [*The Growth 
 
 ---
 
-## Why I Built ProofPM
-1. **Describe the problem:** Type what's stuck in plain English (with strict relevance gating so off-topic queries return an honest *"No strong match"* state instead of fake matches).
-2. **Check the proof:** Every playbook includes 4 action steps synthesized from the episode, a verbatim quote verified character-for-character against the transcript, and an embedded YouTube clip cued `-15s` before the quote.
-3. **Put it to work:** Copy a **Build Prompt** (for Claude Code / Cursor / Lovable), **Strategy Prompt**, or **Notion Checklist** in 1 click.
-
----
-
-## Data Integrity & Automated Verification
-During my repository audit, I caught that `<!-- sponsor -->` blocks and the `bundle.akashg.com` pre-roll read can pollute naive keyword scans. To guarantee trust:
-- `scripts/mine_passages.py` & `scripts/expand_catalog.py` strip YAML frontmatter, sponsor blocks, bundle promos, and `<90s` teasers, deduplicating overlapping episodes (`166 → 148` unique playbooks).
-- `scripts/enrich_v1_2.py` enforces frequency thresholds so framework tags (`#RICE`, `#JTBD`, `#OST`, `#Playing to Win`, `#AI Evals`, `#PLG`, `#MCP`) reflect primary episode topics rather than passing mentions.
-- `scripts/verify_dataset.py` verifies **148/148 quotes character-for-character verbatim** with **0% sponsor contamination**.
-- `scripts/test_diagnoser.js` runs a **25-scenario eval suite** (21 real PM problems + 4 nonsense rejection checks) passing **25/25** in `< 20ms`.
+## What's Checked — And What Isn't (Honest QA)
+- **Quote text verification (`scripts/verify_dataset.py`):** Confirms all 148 quotes appear character-for-character in the published `.md` transcripts and checks against common sponsor/ad read phrases (including unmarked `"episode sponsor"` reads). It does **not** verify speakers against audio — 8 episodes with generic or unseparated upstream speaker labels are explicitly badged `⚠ Speaker not verified`.
+- **Action steps transparency:** 55 flagship playbooks have episode-specific 4-step summaries; 93 expanded playbooks use a general PM-stage checklist and are explicitly labelled **`General Stage Checklist`** in the UI, prompts, and Notion exports.
+- **Matching smoke test (`scripts/test_diagnoser.js`):** 25 automated cases verifying topic routing and off-topic rejection (*"banana pancake recipe"* → *"No strong match"*). It checks routing & rejection, not subjective answer quality.
+- **Video timestamps:** Embedded players start 15s before the transcript timestamp, though per `AGENTS.md`, audio timestamps can still be offset from YouTube by a few minutes.
 
 ```bash
 python3 scripts/verify_dataset.py

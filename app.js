@@ -298,7 +298,7 @@ function renderList() {
         <div class="list-title">${escapeHtml(fw.name)}</div>
         <div class="list-guest-wrap">
           <span class="list-guest">${escapeHtml(fw.guest)}</span>
-          <a class="mini-li" href="${escapeHtml(fw.linkedin_url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(fw.guest)} on LinkedIn" title="${escapeHtml(fw.guest)} on LinkedIn" onclick="event.stopPropagation()">in</a>
+          <a class="mini-li" href="${escapeHtml(fw.linkedin_url)}" target="_blank" rel="noopener noreferrer" aria-label="Search ${escapeHtml(fw.guest)} on LinkedIn" title="Search ${escapeHtml(fw.guest)} on LinkedIn" onclick="event.stopPropagation()">in</a>
         </div>
         <div>
           <span class="stage-pill">
@@ -394,9 +394,9 @@ function openDrawerAtIndex(index) {
           </span>
           <span class="mini-tag">${escapeHtml(AUDIENCE_SHORT[fw.audience] || "All PMs")}</span>
         </div>
-        <a class="linkedin-btn" href="${escapeHtml(fw.linkedin_url)}" target="_blank" rel="noopener noreferrer" title="View ${escapeHtml(fw.guest)} on LinkedIn">
+        <a class="linkedin-btn" href="${escapeHtml(fw.linkedin_url)}" target="_blank" rel="noopener noreferrer" title="Search ${escapeHtml(fw.guest)} on LinkedIn">
           <span class="li-badge" aria-hidden="true">in</span>
-          ${escapeHtml(fw.guest)} on LinkedIn ↗
+          Search on LinkedIn ↗
         </a>
       </div>
       <h2 id="drawerTitle" class="drawer-title">${escapeHtml(fw.name)}</h2>
@@ -421,7 +421,7 @@ function openDrawerAtIndex(index) {
     </div>
 
     <div>
-      <h3 class="drawer-section-title">4 Action Steps</h3>
+      <h3 class="drawer-section-title">${fw.steps_source === "general" ? "General Stage Checklist" : "4 Action Steps (Episode Summary)"}</h3>
       <ol class="steps-list">
         ${fw.steps
           .map(
@@ -433,12 +433,16 @@ function openDrawerAtIndex(index) {
           )
           .join("")}
       </ol>
-      <p class="steps-note">Summary steps synthesized from the episode; quote below is checked verbatim against the transcript.</p>
+      <p class="steps-note">${
+        fw.steps_source === "general"
+          ? "General checklist for this PM stage (not extracted from this specific episode). Check the transcript quote and video clip below for speaker-specific advice."
+          : "Summary steps synthesized from the episode; quote below is text-matched to the published transcript."
+      }</p>
     </div>
 
     <div class="template-card">
       <div class="template-header">
-        <span class="template-label">Notion Checklist</span>
+        <span class="template-label">${fw.steps_source === "general" ? "General Notion Checklist" : "Notion Checklist"}</span>
         <button class="copy-btn" id="copyTemplateBtn" type="button">Copy Notion Checklist</button>
       </div>
       <pre class="template-pre" id="templatePre">${escapeHtml(fw.copy_template)}</pre>
@@ -450,7 +454,9 @@ function openDrawerAtIndex(index) {
         <p class="quote-text">“${escapeHtml(fw.verbatim_quote)}”</p>
         <div class="quote-meta">
           <span>— <strong>${escapeHtml(fw.quote_speaker)}</strong> at <code>${escapeHtml(fw.timestamp_hhmmss)}</code></span>
-          <span class="verified-badge">✓ Checked against transcript</span>
+          <span class="${fw.speaker_verified === false ? "unverified-badge" : "verified-badge"}">
+            ${fw.speaker_verified === false ? "⚠ Speaker not verified · Text matched to transcript" : "✓ Text matched to published transcript"}
+          </span>
         </div>
       </blockquote>
     </div>
@@ -463,7 +469,7 @@ function openDrawerAtIndex(index) {
           : ""
       }
       <div class="video-footer">
-        <span class="video-note">Cued -15s early to account for audio-to-video offset.</span>
+        <span class="video-note">Starts 15s before transcript timestamp; audio timestamps may be offset from YouTube by a few minutes.</span>
         <div class="link-row">
           <a class="btn-secondary" href="${escapeHtml(ytDeepLink)}" target="_blank" rel="noopener noreferrer">Open on YouTube ↗</a>
           <a class="btn-secondary" href="${escapeHtml(fw.substack_url)}" target="_blank" rel="noopener noreferrer">Substack Post ↗</a>

@@ -1757,6 +1757,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 .verified-badge { font-family: var(--font-mono); font-size: 11px; color: var(--c-growth); }
+.unverified-badge { font-family: var(--font-mono); font-size: 11px; color: var(--c-pricing); }
 
 .video-wrap {
   border: 1px solid var(--border);

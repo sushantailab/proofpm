@@ -27,8 +27,8 @@
         "retention", "retain", "returning", "coming back", "low engagement", "sticky", "habit",
         "viral", "referral", "growth", "acquisition", "cac", "funnel", "a/b test", "experiment", "metrics"
       ],
-      boostTerms: ["retention", "growth loop", "onboarding", "activation", "four fits", "experiment", "funnel", "plg", "delight"],
-      boostIds: ["reforge-growth-loops", "eureka-plg-onboarding", "product-led-growth-system", "meta-product-growth-system", "quantitative-growth-models"],
+      boostTerms: ["onboarding", "activation", "retention", "delight", "first-time", "churn", "funnel", "plg"],
+      boostIds: ["product-led-growth-system", "eureka-plg-onboarding", "product-delight-model", "b2b-plg-simplification", "reforge-growth-loops"],
     },
     {
       label: "AI Evals, Hallucinations & Production Reliability",
@@ -247,12 +247,14 @@
 
   function buildBuildPrompt(problem, bottleneckLabel, matches) {
     const fwBlocks = matches
-      .map(
-        (fw, i) =>
+      .map((fw, i) => {
+        const stepsLabel = fw.steps_source === "general" ? "General Stage Checklist" : "Episode Action Steps";
+        return (
           `${i + 1}. **${fw.name}** (${fw.guest} — ${fw.guest_role})\n` +
-          `   - Core Steps: ${fw.steps.join(" | ")}\n` +
+          `   - ${stepsLabel}: ${fw.steps.join(" | ")}\n` +
           `   - Transcript Quote: "${fw.verbatim_quote.slice(0, 180)}${fw.verbatim_quote.length > 180 ? "…" : ""}"`
-      )
+        );
+      })
       .join("\n");
 
     return (
@@ -260,27 +262,27 @@
       `I need to solve this exact live product problem:\n` +
       `> "${problem}"\n\n` +
       `Detected Area: ${bottleneckLabel}\n\n` +
-      `Skip generic LLM advice. Ground your UX diagnosis, redesign, and code changes in these transcript-sourced playbooks from The Growth Podcast (via ProofPM):\n` +
+      `Skip generic LLM advice. Ground your UX diagnosis, redesign, and code changes in these playbooks sourced from The Growth Podcast (via ProofPM):\n` +
       `${fwBlocks}\n\n` +
       `Deliver in this exact order:\n` +
       `1. **Root-Cause Audit (3 bullets):** What friction or failure mode in my current UX/code is causing "${problem}"?\n` +
-      `2. **High-Impact Fix Plan:** Applying the playbooks above, list the top 3 concrete UI/UX or workflow changes to ship today (state what to DELETE, DELAY, or SIMPLIFY).\n` +
+      `2. **High-Impact Fix Plan:** Applying the frameworks above, list the top 3 concrete UI/UX or workflow changes to ship today (state what to DELETE, DELAY, or SIMPLIFY).\n` +
       `3. **Ready-to-Ship Code / Prototype:** Write clean, production-ready code (or component diff) implementing Fix #1 + instrumentation events to measure the lift.`
     );
   }
 
   function buildStrategyPrompt(problem, bottleneckLabel, matches) {
     const fwBlocks = matches
-      .map(
-        (fw, i) =>
-          `${i + 1}. **${fw.name}** by ${fw.guest} (${fw.guest_role}): ${fw.steps.join(" → ")}`
-      )
+      .map((fw, i) => {
+        const kind = fw.steps_source === "general" ? "general stage checklist" : "episode action steps";
+        return `${i + 1}. **${fw.name}** (${fw.guest}, ${kind}): ${fw.steps.join(" → ")}`;
+      })
       .join("\n");
 
     return (
       `Act as a Principal Product Manager coaching me through this real bottleneck:\n` +
       `> "${problem}"\n\n` +
-      `Apply these transcript-sourced Growth Podcast playbooks (skip generic textbook advice):\n` +
+      `Apply these Growth Podcast playbooks (skip generic textbook advice):\n` +
       `${fwBlocks}\n\n` +
       `Step 1: Ask me 3 sharp diagnostic questions about my current funnel/product data.\n` +
       `Step 2: Once I reply, write a crisp 1-page Monday-morning action plan with hypothesis, experiment design, primary metric, and guardrails.`
