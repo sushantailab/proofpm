@@ -72,10 +72,26 @@ const closeDrawerBtn = document.getElementById("closeDrawerBtn");
 const prevCardBtn = document.getElementById("prevCardBtn");
 const nextCardBtn = document.getElementById("nextCardBtn");
 
+const boardTabBtn = document.getElementById("boardTabBtn");
 const debateTabBtn = document.getElementById("debateTabBtn");
-const v2ModalBackdrop = document.getElementById("v2ModalBackdrop");
-const closeV2ModalBtn = document.getElementById("closeV2ModalBtn");
-const gotItV2Btn = document.getElementById("gotItV2Btn");
+const playbookViewEl = document.getElementById("playbookView");
+const debateViewEl = document.getElementById("debateView");
+const debateFormEl = document.getElementById("debateForm");
+const debateInputEl = document.getElementById("debateInput");
+const debateNoMatchEl = document.getElementById("debateNoMatch");
+const debateStageEl = document.getElementById("debateStage");
+const debateCatFilterEl = document.getElementById("debateCatFilter");
+const debateCatalogGridEl = document.getElementById("debateCatalogGrid");
+
+const debateState = {
+  all: [],
+  activeId: null,
+  category: "All",
+  userDilemma: "",
+  runnerUp: null,
+  matchedTerms: [],
+  activeView: "board", // "board" | "debate"
+};
 
 function escapeHtml(str) {
   return String(str ?? "")
@@ -725,29 +741,340 @@ function wireEvents() {
     if (idx !== -1 && idx < state.filtered.length - 1) openDrawerAtIndex(idx + 1);
   });
 
-  debateTabBtn.addEventListener("click", () => {
-    v2ModalBackdrop.hidden = false;
-  });
-  const closeV2 = () => { v2ModalBackdrop.hidden = true; };
-  closeV2ModalBtn.addEventListener("click", closeV2);
-  gotItV2Btn.addEventListener("click", closeV2);
-  v2ModalBackdrop.addEventListener("click", (e) => {
-    if (e.target === v2ModalBackdrop) closeV2();
+  function switchView(view) {
+    const isDebate = view === "debate";
+    debateState.activeView = isDebate ? "debate" : "board";
+    if (!detailDrawerEl.hidden) closeDrawer();
+
+    playbookViewEl.hidden = isDebate;
+    debateViewEl.hidden = !isDebate;
+
+    boardTabBtn.classList.toggle("active", !isDebate);
+    boardTabBtn.setAttribute("aria-pressed", String(!isDebate));
+    debateTabBtn.classList.toggle("active", isDebate);
+    debateTabBtn.setAttribute("aria-pressed", String(isDebate));
+
+    if (isDebate) {
+      if (window.location.hash !== "#debate") {
+        history.replaceState(null, "", "#debate");
+      }
+      renderDebateArena();
+    } else if (window.location.hash === "#debate") {
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function renderSideCard(side, sideKey, debateId) {
+    const letter = sideKey === "side_a" ? "SIDE A" : "SIDE B";
+    const pickTitle = sideKey === "side_a" ? "Pick Side A if…" : "Pick Side B if…";
+    const clipId = `clip-${debateId}-${sideKey}`;
+    const ytEmbedUrl = `https://www.youtube.com/embed/${encodeURIComponent(side.youtube_id)}?start=${side.start_seconds}&rel=0`;
+    const ytWatchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(side.youtube_id)}&t=${side.start_seconds}s`;
+
+    return `
+      <article class="debate-side-card debate-${sideKey}">
+        <div class="debate-side-top">
+          <span class="debate-side-pill">${letter}</span>
+          <span class="debate-clip-ts">Clip at ${escapeHtml(shortTs(side.timestamp))}</span>
+        </div>
+        <h3 class="debate-stance-title">${escapeHtml(side.label)}</h3>
+        <blockquote class="debate-quote">“${escapeHtml(side.quote)}”</blockquote>
+        <div class="debate-speaker-meta">
+          <div class="debate-guest-name">— ${escapeHtml(side.guest)}</div>
+          <div class="debate-ep-title">${escapeHtml(side.episode_title)}</div>
+        </div>
+        <div class="debate-source-row">
+          <button
+            type="button"
+            class="debate-clip-btn"
+            data-toggle-clip="${clipId}"
+            data-embed-src="${ytEmbedUrl}"
+            aria-expanded="false"
+            aria-controls="${clipId}"
+          >
+            ▶ Watch Clip (${escapeHtml(shortTs(side.timestamp))})
+          </button>
+          <a href="${ytWatchUrl}" target="_blank" rel="noopener noreferrer" class="debate-source-link">YouTube ↗</a>
+          ${
+            side.substack_url
+              ? `<a href="${escapeHtml(side.substack_url)}" target="_blank" rel="noopener noreferrer" class="debate-source-link">Substack ↗</a>`
+              : ""
+          }
+        </div>
+        <div class="debate-video-wrap" id="${clipId}" hidden>
+          <div class="debate-video-frame"></div>
+          <p class="debate-video-note">Starts 15s before transcript timestamp; audio timestamps may be offset from YouTube by a few minutes.</p>
+        </div>
+        <div class="debate-wins-box">
+          <div class="debate-wins-label">✓ ${pickTitle}</div>
+          <ul class="debate-wins-list">
+            ${(side.when_it_wins || []).map((w) => `<li>${escapeHtml(w)}</li>`).join("")}
+          </ul>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderDebateStage() {
+    if (!debateStageEl || !debateState.all.length) return;
+    const active =
+      debateState.all.find((d) => d.id === debateState.activeId) || debateState.all[0];
+    if (!active) return;
+    debateState.activeId = active.id;
+
+    const promptText = window.ProofPMDebates
+      ? window.ProofPMDebates.buildDevilsAdvocatePrompt(active, debateState.userDilemma)
+      : "";
+
+    const dilemmaBanner = debateState.userDilemma
+      ? `<div class="debate-dilemma-echo">Stress-testing: <strong>“${escapeHtml(debateState.userDilemma)}”</strong></div>`
+      : `<p class="debate-stage-summary">${escapeHtml(active.summary)}</p>`;
+
+    const runnerUpHtml = debateState.runnerUp
+      ? `
+        <div class="debate-runner-up">
+          <span>Also relevant:</span>
+          <button type="button" class="debate-runner-btn" data-select-debate="${escapeHtml(debateState.runnerUp.id)}">
+            ${escapeHtml(debateState.runnerUp.title)} →
+          </button>
+        </div>
+      `
+      : "";
+
+    debateStageEl.innerHTML = `
+      <div class="debate-stage-header">
+        <div>
+          <div class="debate-cat-kicker">
+            <span class="verified-dot" aria-hidden="true"></span>
+            ${escapeHtml(active.category.toUpperCase())} · TEXT MATCHED TO PUBLISHED TRANSCRIPTS
+          </div>
+          <h2 class="debate-stage-title">${escapeHtml(active.title)}</h2>
+          ${dilemmaBanner}
+        </div>
+      </div>
+
+      <div class="debate-vs-grid">
+        ${renderSideCard(active.side_a, "side_a", active.id)}
+        <div class="debate-vs-divider" aria-hidden="true"><span>VS</span></div>
+        ${renderSideCard(active.side_b, "side_b", active.id)}
+      </div>
+
+      <div class="debate-action-bar">
+        <button type="button" class="diag-btn-primary" id="copyDebatePromptBtn">
+          ⚡ Copy Devil's Advocate Prompt
+        </button>
+        <button type="button" class="diag-btn-ghost" id="toggleDebatePromptBtn">
+          Preview Prompt ▾
+        </button>
+      </div>
+      <div class="diag-copy-hint" id="debateCopyHint" hidden>
+        ✓ Copied! Paste into Claude or ChatGPT to stress-test your decision from both sides.
+      </div>
+      <pre class="diag-prompt-preview" id="debatePromptPreview" hidden>${escapeHtml(promptText)}</pre>
+      ${runnerUpHtml}
+    `;
+
+    // Wire inline YouTube clip toggles (lazy-load iframe only on click for fast page speed)
+    debateStageEl.querySelectorAll("[data-toggle-clip]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const wrap = document.getElementById(btn.dataset.toggleClip);
+        if (!wrap) return;
+        const willOpen = wrap.hidden;
+        wrap.hidden = !willOpen;
+        btn.setAttribute("aria-expanded", String(willOpen));
+        const frameHost = wrap.querySelector(".debate-video-frame");
+        if (willOpen && frameHost && !frameHost.innerHTML) {
+          frameHost.innerHTML = `<iframe src="${btn.dataset.embedSrc}" title="Source podcast clip" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+        } else if (!willOpen && frameHost) {
+          frameHost.innerHTML = "";
+        }
+      });
+    });
+
+    // Wire Devil's Advocate Copy + Preview buttons
+    const copyBtn = document.getElementById("copyDebatePromptBtn");
+    const copyHint = document.getElementById("debateCopyHint");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", () => {
+        copyTextWithFeedback(promptText, copyBtn, "⚡ Copy Devil's Advocate Prompt");
+        if (copyHint) {
+          copyHint.hidden = false;
+          setTimeout(() => { copyHint.hidden = true; }, 3800);
+        }
+      });
+    }
+
+    const toggleBtn = document.getElementById("toggleDebatePromptBtn");
+    const previewPre = document.getElementById("debatePromptPreview");
+    if (toggleBtn && previewPre) {
+      toggleBtn.addEventListener("click", () => {
+        previewPre.hidden = !previewPre.hidden;
+        toggleBtn.textContent = previewPre.hidden ? "Preview Prompt ▾" : "Hide Prompt ▴";
+      });
+    }
+
+    debateStageEl.querySelectorAll("[data-select-debate]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectCuratedDebate(btn.dataset.selectDebate, true);
+      });
+    });
+  }
+
+  function renderDebateCatalog() {
+    if (!debateCatalogGridEl || !debateState.all.length) return;
+    const list =
+      debateState.category === "All"
+        ? debateState.all
+        : debateState.all.filter((d) => d.category === debateState.category);
+
+    debateCatalogGridEl.innerHTML = list
+      .map((d) => {
+        const isActive = d.id === debateState.activeId;
+        return `
+          <button
+            type="button"
+            class="debate-cat-card${isActive ? " is-active" : ""}"
+            data-catalog-debate="${escapeHtml(d.id)}"
+          >
+            <div class="debate-cat-card-top">
+              <span class="debate-cat-badge">${escapeHtml(d.category)}</span>
+              ${isActive ? `<span class="debate-active-pill">Viewing</span>` : `<span class="debate-open-arrow">View clash →</span>`}
+            </div>
+            <h3 class="debate-cat-card-title">${escapeHtml(d.title)}</h3>
+            <p class="debate-cat-card-summary">${escapeHtml(d.summary)}</p>
+            <div class="debate-cat-guests">
+              <span><strong>${escapeHtml(d.side_a.guest)}</strong></span>
+              <span class="debate-cat-vs">vs</span>
+              <span><strong>${escapeHtml(d.side_b.guest)}</strong></span>
+            </div>
+          </button>
+        `;
+      })
+      .join("");
+
+    debateCatalogGridEl.querySelectorAll("[data-catalog-debate]").forEach((card) => {
+      card.addEventListener("click", () => {
+        selectCuratedDebate(card.dataset.catalogDebate, true);
+      });
+    });
+  }
+
+  function renderDebateArena() {
+    renderDebateStage();
+    renderDebateCatalog();
+  }
+
+  function selectCuratedDebate(debateId, scrollToStage) {
+    debateState.activeId = debateId;
+    debateState.userDilemma = "";
+    debateState.runnerUp = null;
+    if (debateNoMatchEl) debateNoMatchEl.hidden = true;
+    renderDebateArena();
+    if (scrollToStage && debateStageEl) {
+      debateStageEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  function runDebateMatch(rawText) {
+    const q = String(rawText || "").trim();
+    if (!q || !window.ProofPMDebates || !debateState.all.length) return;
+    debateInputEl.value = q;
+    const res = window.ProofPMDebates.matchDebate(q, debateState.all);
+
+    if (!res.matched) {
+      debateNoMatchEl.hidden = false;
+      debateNoMatchEl.innerHTML = `
+        <div class="diag-header">
+          <div>
+            <div class="diag-eyebrow">NO STRONG DEBATE MATCH</div>
+            <p class="diag-problem-echo">No verified Growth Podcast clash matched “${escapeHtml(res.query)}”.</p>
+          </div>
+          <button type="button" class="drawer-icon-btn" id="closeDebateNoMatchBtn" title="Dismiss" aria-label="Dismiss message">✕</button>
+        </div>
+        <div class="no-match-body">
+          <p class="no-match-hint">Debate Arena covers 8 verified PM trade-offs (PRDs, AI pricing, craft vs. MVP, discovery vs. A/B testing, PLG vs. sales, customer requests, PM coding, and frameworks). Try one of these:</p>
+          <div class="no-match-chips">
+            ${res.suggestions
+              .map(
+                (s) => `<button type="button" class="ex-chip" data-suggest-debate="${escapeHtml(s.id)}">${escapeHtml(s.short_title)}</button>`
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+      const closeBtn = document.getElementById("closeDebateNoMatchBtn");
+      if (closeBtn) closeBtn.addEventListener("click", () => { debateNoMatchEl.hidden = true; });
+      debateNoMatchEl.querySelectorAll("[data-suggest-debate]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          debateInputEl.value = "";
+          selectCuratedDebate(btn.dataset.suggestDebate, true);
+        });
+      });
+      return;
+    }
+
+    debateNoMatchEl.hidden = true;
+    debateState.activeId = res.debate.id;
+    debateState.userDilemma = q;
+    debateState.runnerUp = res.runnerUp;
+    renderDebateArena();
+    if (debateStageEl) {
+      debateStageEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  boardTabBtn.addEventListener("click", () => switchView("board"));
+  debateTabBtn.addEventListener("click", () => switchView("debate"));
+  resetBrandEl.addEventListener("click", () => {
+    if (debateState.activeView === "debate") switchView("board");
   });
 
+  if (debateFormEl) {
+    debateFormEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runDebateMatch(debateInputEl.value);
+    });
+    document.querySelectorAll(".debate-ex-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        runDebateMatch(chip.dataset.dilemma);
+      });
+    });
+  }
+
+  if (debateCatFilterEl) {
+    debateCatFilterEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".seg-btn");
+      if (!btn) return;
+      debateState.category = btn.dataset.dcat;
+      debateCatFilterEl.querySelectorAll(".seg-btn").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+      });
+      renderDebateCatalog();
+    });
+  }
+
   document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== searchInputEl && detailDrawerEl.hidden) {
+    if (
+      e.key === "/" &&
+      debateState.activeView === "board" &&
+      document.activeElement !== searchInputEl &&
+      document.activeElement !== diagnoserInput &&
+      detailDrawerEl.hidden
+    ) {
       e.preventDefault();
       searchInputEl.focus();
     } else if (e.key === "Escape") {
-      if (!v2ModalBackdrop.hidden) closeV2();
-      else if (!detailDrawerEl.hidden) closeDrawer();
+      if (!detailDrawerEl.hidden) closeDrawer();
     } else if (!detailDrawerEl.hidden) {
       const idx = state.filtered.findIndex((f) => f.id === state.activeId);
       if (e.key === "ArrowLeft" && idx > 0) openDrawerAtIndex(idx - 1);
       if (e.key === "ArrowRight" && idx !== -1 && idx < state.filtered.length - 1) openDrawerAtIndex(idx + 1);
     }
   });
+
+  // Expose switchView for hash routing on init
+  window.__proofpmSwitchView = switchView;
 }
 
 async function init() {
@@ -759,7 +1086,23 @@ async function init() {
     const res = await fetch("data/frameworks.json");
     state.all = await res.json();
   }
+  if (Array.isArray(window.PROOFPM_DEBATES)) {
+    debateState.all = window.PROOFPM_DEBATES;
+  } else {
+    try {
+      const dRes = await fetch("data/debates.json");
+      debateState.all = await dRes.json();
+    } catch {
+      debateState.all = [];
+    }
+  }
+  if (debateState.all.length) {
+    debateState.activeId = debateState.all[0].id;
+  }
   render();
+  if (window.location.hash === "#debate" && typeof window.__proofpmSwitchView === "function") {
+    window.__proofpmSwitchView("debate");
+  }
 }
 
 init();

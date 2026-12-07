@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=24" />
+  <link rel="stylesheet" href="styles.css?v=25" />
 </head>
 <body>
   <!-- Compact Notion-style Top Navigation Bar -->
@@ -38,12 +38,12 @@
           />
         </a>
         <nav class="nav-tabs" aria-label="Primary Views">
-          <a href="#boardWorkspace" class="nav-tab active">
+          <button class="nav-tab active" id="boardTabBtn" data-view="board" type="button" aria-pressed="true">
             Playbook Board
-          </a>
-          <button class="nav-tab" id="debateTabBtn" data-view="debate" type="button">
+          </button>
+          <button class="nav-tab" id="debateTabBtn" data-view="debate" type="button" aria-pressed="false">
             Debate Arena
-            <span class="v2-pill">soon</span>
+            <span class="nav-count-pill">8</span>
           </button>
         </nav>
       </div>
@@ -69,6 +69,8 @@
     </div>
   </header>
 
+  <!-- TAB 1: Playbook Board View -->
+  <div id="playbookView">
   <!-- BAND 1: Crisp Above-the-Fold Hero (Honest Source Disclosure + Instant Diagnoser) -->
   <section class="hero" aria-label="Introduction">
     <div class="hero-inner">
@@ -338,6 +340,83 @@
       </div>
     </section>
   </main>
+  </div><!-- /#playbookView -->
+
+  <!-- TAB 2: Debate Arena (Option C Hybrid: Dilemma Stress-Tester + 8 Verified Clashes) -->
+  <main id="debateView" class="debate-view" aria-label="PM Debate Arena" hidden>
+    <!-- Band 1: Debate Hero + Dilemma Stress-Tester -->
+    <section class="debate-hero">
+      <div class="debate-hero-inner">
+        <div class="hero-audience-pill">
+          <span class="verified-dot" aria-hidden="true"></span>
+          8 Verified Operator Clashes · Real Transcript Quotes
+        </div>
+
+        <h1 class="hero-title">
+          Stress-test product decisions<br />
+          with opposing proof.
+        </h1>
+
+        <p class="hero-subtitle">
+          Describe a trade-off your team is debating, or pick a clash below to see real opposing quotes, source clips, and when each side wins.
+        </p>
+
+        <div class="diagnoser-shell" id="debateShell">
+          <form class="diagnoser-form" id="debateForm" role="search" aria-label="Stress-test a product decision">
+            <input
+              type="text"
+              id="debateInput"
+              class="diagnoser-input"
+              aria-label="What product trade-off is your team debating?"
+              placeholder="What trade-off is your team debating?"
+              autocomplete="off"
+            />
+            <button type="submit" class="diagnoser-submit" id="debateSubmitBtn">
+              Stress-test →
+            </button>
+          </form>
+
+          <div class="diagnoser-examples" aria-label="Example product dilemmas">
+            <span class="ex-label">Try a dilemma:</span>
+            <button type="button" class="ex-chip debate-ex-chip" data-dilemma="Should we write a detailed PRD first or skip the PRD and build an AI prototype?">PRDs vs. Prototypes</button>
+            <button type="button" class="ex-chip debate-ex-chip" data-dilemma="Should we bundle our AI feature into a free plan or gate it behind usage-based paid credits?">Free AI vs. Paid Gating</button>
+            <button type="button" class="ex-chip debate-ex-chip" data-dilemma="Should we ship an 80% MVP fast next week or wait until craft and quality are high?">Ship Fast vs. High Craft</button>
+            <button type="button" class="ex-chip debate-ex-chip" data-dilemma="Should teachers onboard fully self-serve or require a guided onboarding demo call?">PLG vs. Guided Sales</button>
+          </div>
+
+          <!-- Honest No-Match Banner -->
+          <div class="debate-nomatch" id="debateNoMatch" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 2: Active Head-to-Head Debate Stage -->
+    <section class="debate-stage-section" id="debateStageSection" aria-label="Active operator clash">
+      <div class="debate-stage-inner">
+        <div class="debate-stage" id="debateStage"></div>
+      </div>
+    </section>
+
+    <!-- Band 3: Browse All 8 Verified Clashes ("The Menu Below") -->
+    <section class="debate-catalog-section" id="debateCatalogSection" aria-label="Browse all 8 verified operator clashes">
+      <div class="debate-catalog-inner">
+        <div class="debate-catalog-header">
+          <div>
+            <div class="section-kicker">BROWSE ALL 8 VERIFIED CLASHES</div>
+            <h2 class="board-heading">Pick any product trade-off</h2>
+          </div>
+          <div class="segmented-control" id="debateCatFilter" role="group" aria-label="Filter debates by category">
+            <button class="seg-btn active" data-dcat="All" type="button">All 8</button>
+            <button class="seg-btn" data-dcat="AI & Building" type="button">AI &amp; Building</button>
+            <button class="seg-btn" data-dcat="Growth & Pricing" type="button">Growth &amp; Pricing</button>
+            <button class="seg-btn" data-dcat="Discovery & Strategy" type="button">Discovery &amp; Strategy</button>
+          </div>
+        </div>
+
+        <div class="debate-catalog-grid" id="debateCatalogGrid"></div>
+      </div>
+    </section>
+  </main>
 
   <!-- Clean License-Compliant Footer -->
   <footer class="footer">
@@ -368,28 +447,10 @@
     <div class="drawer-body" id="drawerBody"></div>
   </aside>
 
-  <!-- v2.1 Debate Arena Roadmap Modal -->
-  <div class="modal-backdrop" id="v2ModalBackdrop" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="v2ModalTitle">
-      <div class="modal-header">
-        <span class="v2-pill">UP NEXT</span>
-        <button class="drawer-icon-btn" id="closeV2ModalBtn" type="button" aria-label="Close modal">✕</button>
-      </div>
-      <h2 id="v2ModalTitle" class="modal-title">The PM Debate Arena</h2>
-      <p class="modal-copy">
-        Great product leaders disagree all the time—<em>"Use rigorous frameworks"</em> (Melissa Perri, Itamar Gilad) vs. <em>"Stop using frameworks"</em> (Vineeth Madhusudanan), or <em>"Write PRDs"</em> vs. <em>"Evals are the new PRD"</em> (Ankur Goyal).
-      </p>
-      <div class="callout-box">
-        <strong>Coming soon:</strong> Side-by-side speaker disagreements with verbatim quotes, source video clips, and "When each side wins" decision rules.
-      </div>
-      <div class="modal-actions">
-        <button class="btn-primary" id="gotItV2Btn" type="button">Back to Playbook Board</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="data/frameworks.js?v=24"></script>
-  <script src="diagnoser.js?v=24"></script>
-  <script src="app.js?v=24"></script>
+  <script src="data/frameworks.js?v=25"></script>
+  <script src="data/debates.js?v=25"></script>
+  <script src="diagnoser.js?v=25"></script>
+  <script src="debates.js?v=25"></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>
